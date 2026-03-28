@@ -1,60 +1,88 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View, ScrollView, SafeAreaView, ActivityIndicator } from 'react-native';
-import News from './src/components/News';
-
+import {
+  ActivityIndicator,
+  Button,
+  Image,
+  SafeAreaView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View
+} from 'react-native';
+import NewsList from './src/components/NewsList';
 import { fetchNewsService, NewsData } from './src/utils/handle-api';
 
 export default function App() {
   const [newsList, setNewsList] = useState<NewsData[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [searchText, setSearchText] = useState('');
 
   useEffect(() => {
-    fetchNews();
+    loadNews();
   }, []);
 
-  const fetchNews = async () => {
+  const loadNews = async () => {
     try {
       setLoading(true);
+      setError(null);
       const data = await fetchNewsService();
       setNewsList(data);
-    } catch (err: any) {
-      setError(err.message || "Erro ao obter notícias");
+    } catch (err: unknown) {
+      if (err instanceof Error) {
+        setError(err.message);
+      } else {
+        setError('Erro ao obter noticias');
+      }
     } finally {
       setLoading(false);
     }
   };
 
+  const filteredNews = newsList.filter((item) =>
+    item.title.toLowerCase().includes(searchText.toLowerCase())
+  );
+
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar style="dark" />
-      
+
+      <View style={styles.topInfo}>
+        <Text style={styles.totalText}>Total de noticias: {newsList.length}</Text>
+      </View>
+
+      <Image
+        source={require('./assets/newspaper-banner.png')}
+        style={styles.banner}
+        resizeMode="contain"
+      />
+
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Últimas notícias</Text>
+        <Text style={styles.headerTitle}>Ultimas noticias</Text>
+      </View>
+
+      <View style={styles.actions}>
+        <TextInput
+          style={styles.input}
+          placeholder="Buscar por titulo"
+          value={searchText}
+          onChangeText={setSearchText}
+        />
+        <Button title="Atualizar lista" onPress={loadNews} />
       </View>
 
       {loading ? (
         <View style={styles.centerContainer}>
-          <ActivityIndicator size="large" color="#0000ff" />
-          <Text style={styles.loadingText}>Carregando notícias...</Text>
+          <ActivityIndicator size="large" color="#3366cc" />
+          <Text style={styles.loadingText}>Carregando noticias...</Text>
         </View>
       ) : error ? (
         <View style={styles.centerContainer}>
           <Text style={styles.errorText}>Erro: {error}</Text>
         </View>
       ) : (
-        <ScrollView contentContainerStyle={styles.scrollContent}>
-          {newsList.map((item) => (
-            <News
-              key={item.id.toString()}
-              title={item.title}
-              image={item.image}
-              published={item.published}
-              link={item.link}
-            />
-          ))}
-        </ScrollView>
+        <NewsList data={filteredNews} />
       )}
     </SafeAreaView>
   );
@@ -63,35 +91,56 @@ export default function App() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f5f5',
+    backgroundColor: '#f0f0f0'
+  },
+  topInfo: {
+    paddingTop: 12,
+    paddingBottom: 8,
+    justifyContent: 'center',
+    alignItems: 'center'
+  },
+  totalText: {
+    fontSize: 14,
+    fontWeight: '600'
+  },
+  banner: {
+    width: '100%',
+    height: 120
   },
   header: {
-    padding: 16,
     backgroundColor: '#fff',
-    borderBottomWidth: 1,
-    borderBottomColor: '#e0e0e0',
-    alignItems: 'center',
-    paddingTop: 40, // Ensure header is spaced from exact top
+    padding: 12,
+    alignItems: 'center'
   },
   headerTitle: {
     fontSize: 22,
-    fontWeight: 'bold',
+    fontWeight: 'bold'
+  },
+  actions: {
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    gap: 8,
+    backgroundColor: '#fff'
+  },
+  input: {
+    borderWidth: 1,
+    borderColor: '#ccc',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 8
   },
   centerContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+    padding: 16
   },
   loadingText: {
     marginTop: 10,
-    fontSize: 16,
-    color: '#666',
+    fontSize: 15
   },
   errorText: {
-    color: 'red',
-    fontSize: 16,
-  },
-  scrollContent: {
-    padding: 16,
-  },
+    color: '#b00020',
+    fontSize: 15
+  }
 });
